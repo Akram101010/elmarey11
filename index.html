@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BlindCare Watch — لوحة تحكم</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #4caf8f;
+      --danger: #e74c3c;
+      --radius: 14px;
+    }
+
+    /* Main background */
+    body {
+      background: #f2f4f7;
+      color: #333;
+    }
+
+    /* APP layout */
+    .app {
+      background: #f6f7f9;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: #ffffff;
+      border-radius: var(--radius);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Links */
+    .nav-link {
+      color: #555;
+    }
+
+    .nav-link.active {
+      background: #e0f7ef;
+      color: #2f7e61;
+    }
+
+    /* Cards */
+    .card-analytic {
+      background: #ffffff;
+      border-radius: var(--radius);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Alerts box */
+    .alerts {
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Searchbox */
+    .searchbox {
+      background: #ffffff;
+      border: 1px solid #ddd;
+      color: #555;
+    }
+
+    /* Muted */
+    .title-muted {
+      color: #6b7280;
+    }
+
+    /* Buttons */
+    .btn-outline-light {
+      border-color: #99a0a8 !important;
+      color: #555 !important;
+    }
+
+    .btn-danger {
+      background: #e64949 !important;
+    }
+
+    .btn-success {
+      background: #41b883 !important;
+    }
+
+    /* layout */
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 24px;
+      min-height: 100vh;
+      padding: 28px;
+    }
+
+    .sidebar {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.015));
+      padding: 18px;
+      border-radius: var(--radius);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.6);
+    }
+
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.6px
+    }
+
+    .nav-link {
+      color: var(--muted);
+      padding: 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .nav-link.active {
+      background: linear-gradient(90deg, rgba(110, 231, 183, 0.08), rgba(110, 231, 183, 0.03));
+      color: var(--accent)
+    }
+
+    .main {
+      padding: 6px 0;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px
+    }
+
+    .searchbox {
+      background: var(--glass);
+      padding: 8px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+      width: 320px
+    }
+
+    /* cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 16px
+    }
+
+    .card-analytic {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.6);
+    }
+
+    .title-muted {
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    .big {
+      font-size: 28px;
+      font-weight: 700
+    }
+
+    /* alerts */
+    .alerts {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+      padding: 12px;
+      border-radius: 12px
+    }
+
+    .alert-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-radius: 10px
+    }
+
+    /* map */
+    #map {
+      height: 320px;
+      border-radius: 12px;
+      overflow: hidden
+    }
+
+    /* responsive */
+    @media (max-width:900px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+    }
+
+    @media (max-width:600px) {
+      .cards {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .searchbox {
+        width: 100%;
+      }
+    }
+
+    /* small animations */
+    .fade-in {
+      animation: fadeIn .6s ease both
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    /* accessible focus */
+    a:focus {
+      outline: 3px solid rgba(110, 231, 183, 0.15);
+      outline-offset: 2px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app container-fluid">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+          <div class="brand">BlindCare Watch</div>
+          <div class="title-muted">لوحة مراقبة المسؤول</div>
+        </div>
+        <div class="text-end small title-muted">مُحدث الآن</div>
+      </div>
+
+      <nav class="nav flex-column gap-1">
+        <a class="nav-link active" data-bs-toggle="tab" href="#tab-dashboard">🏠 الرئيسية</a>
+        <a class="nav-link" data-bs-toggle="tab" href="#tab-heart">❤️ ضربات القلب</a>
+        <a class="nav-link" data-bs-toggle="tab" href="#tab-steps">👟 الخطوات</a>
+        <a class="nav-link" data-bs-toggle="tab" href="#tab-battery">🔋 البطارية</a>
+        <a class="nav-link" data-bs-toggle="tab" href="#tab-alarm">⏰ المنبه</a>
+        <a class="nav-link" data-bs-toggle="tab" href="#tab-location">📍 الموقع</a>
+        <a class="nav-link" data-bs-toggle="tab" href="#tab-history">📑 السجل</a>
+      </nav>
+
+      <div class="mt-4">
+        <div class="title-muted small">جهات الاتصال للطوارئ</div>
+        <div class="mt-2 d-flex flex-column gap-2">
+          <button id="callBtn" class="btn btn-sm btn-outline-light">📞 اتصل بالمسؤول</button>
+          <button id="smsBtn" class="btn btn-sm btn-outline-light">✉️ أرسل رسالة</button>
+        </div>
+      </div>
+
+      <div class="mt-auto text-muted small text-center">© BlindCare 2025</div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main tab-content">
+
+      <!-- TOPBAR -->
+      <div class="topbar">
+        <div class="d-flex gap-2 align-items-center">
+          <div class="searchbox">ابحث عن المستخدم أو رقم الجهاز...</div>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+          <div class="text-end">
+            <div class="title-muted small">الاسم : </div>
+            <div id="patientName" class="big">أحمد محمد</div>
+          </div>
+          <button id="sosBtn" class="btn btn-danger">🚨 SOS</button>
+        </div>
+      </div>
+
+      <!-- DASHBOARD TAB -->
+      <section id="tab-dashboard" class="tab-pane fade show active">
+        <div class="cards fade-in">
+          <div class="card-analytic">
+            <div class="title-muted">نبض الآن</div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <div id="currentHR" class="big">-- bpm</div>
+                <div id="hrStatus" class="title-muted">الحالة: --</div>
+              </div>
+              <canvas id="miniHr" width="140" height="80"></canvas>
+            </div>
+          </div>
+
+          <div class="card-analytic">
+            <div class="title-muted">الخطوات اليوم</div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <div id="todaySteps" class="big">0</div>
+                <div class="title-muted">الهدف: <span id="stepsGoal">6000</span></div>
+              </div>
+              <canvas id="miniSteps" width="140" height="80"></canvas>
+            </div>
+          </div>
+
+          <div class="card-analytic">
+            <div class="title-muted">البطارية</div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+              <div>
+                <div id="batteryNow" class="big">100%</div>
+                <div class="title-muted">آخر شحن: <span id="lastCharge">--</span></div>
+              </div>
+              <canvas id="miniBattery" width="140" height="80"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12 col-lg-8">
+            <div class="card-analytic p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <div class="title-muted">مخطط نبضات القلب (آخر 60 قراءة)</div>
+                  <div class="title-muted small">يتحدّث تلقائيًا</div>
+                </div>
+                <div class="title-muted small">نطاق الإنذار: <span id="hrRange">50 - 120</span></div>
+              </div>
+              <canvas id="hrChart" height="140"></canvas>
+            </div>
+
+            <div class="card-analytic p-3 mt-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <div class="title-muted">خريطة الموقع</div>
+                </div>
+                <div><button id="trackBtn" class="btn btn-sm btn-outline-light">بدء التتبع</button></div>
+              </div>
+              <div id="map"></div>
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <div class="title-muted small">آخر موقع: <span id="lastLocation">--</span></div>
+                <div class="title-muted small">دقة GPS: <span id="lastAccuracy">--</span></div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <div class="alerts p-3 mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="title-muted">تنبيهات حالية</div>
+                <div class="title-muted small">#</div>
+              </div>
+              <div id="alertsContainer" style="max-height:260px;overflow:auto"></div>
+            </div>
+
+            <div class="card-analytic p-3">
+              <div class="title-muted">المنبهات</div>
+              <div class="mt-2">
+                <input id="alarmTime" type="time" class="form-control mb-2" aria-label="وقت المنبه">
+                <input id="alarmDesc" type="text" class="form-control mb-2" placeholder="وصف المنبه">
+                <button id="addAlarm" class="btn btn-success w-100">أضف منبه</button>
+              </div>
+              <ul id="alarmsList" class="list-group list-group-flush mt-2"></ul>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+      <!-- HEART TAB -->
+      <section id="tab-heart" class="tab-pane fade">
+        <div class="card-analytic p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <h5>تفاصيل ضربات القلب</h5>
+              <div class="title-muted">عرض تفصيلي و إعدادات نطاق التحذير</div>
+            </div>
+            <div>
+              <div class="title-muted small">أدنى حد</div>
+              <input id="hrMinInput" type="number" class="form-control mb-2" value="50">
+              <div class="title-muted small">أعلى حد</div>
+              <input id="hrMaxInput" type="number" class="form-control mb-2" value="120">
+              <button id="saveHrRange" class="btn btn-primary w-100">حفظ</button>
+            </div>
+          </div>
+          <canvas id="heartDetailChart" height="160"></canvas>
+        </div>
+      </section>
+
+      <!-- STEPS TAB -->
+      <section id="tab-steps" class="tab-pane fade">
+        <div class="card-analytic p-3">
+          <h5>السجل اليومي للخطوات</h5>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="title-muted small">عرض بالأعمدة لكل ساعة</div>
+            <div>
+              <button id="exportSteps" class="btn btn-sm btn-outline-light">تحميل CSV</button>
+            </div>
+          </div>
+          <canvas id="stepsDetail" height="120"></canvas>
+        </div>
+      </section>
+
+      <!-- BATTERY TAB -->
+      <section id="tab-battery" class="tab-pane fade">
+        <div class="card-analytic p-3">
+          <h5>حالة البطارية</h5>
+          <div class="d-flex gap-2 align-items-center">
+            <div style="flex:1">
+              <div class="title-muted small">النسبة الحالية</div>
+              <div id="batteryPercent" class="big">100%</div>
+              <div class="title-muted small">تقدير الوقت المتبقي: <span id="batteryETA">--</span></div>
+            </div>
+            <div style="width:200px">
+              <canvas id="batteryDetail" height="100"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALARM TAB -->
+      <section id="tab-alarm" class="tab-pane fade">
+        <div class="card-analytic p-3">
+          <h5>إدارة المنبهات</h5>
+          <p class="title-muted">إضافة/حذف وتهيئة التذكيرات التي يتم مزامنتها مع الساعة</p>
+          <ul id="alarmsManage" class="list-group list-group-flush"></ul>
+        </div>
+      </section>
+
+      <!-- LOCATION TAB -->
+      <section id="tab-location" class="tab-pane fade">
+        <div class="card-analytic p-3">
+          <h5>الموقع والتتبع</h5>
+          <div id="mapLarge" style="height:420px;border-radius:12px;overflow:hidden"></div>
+          <div class="d-flex justify-content-between mt-2">
+            <div class="title-muted small">آخر: <span id="lastLocationLarge">--</span></div>
+            <div><button id="shareLocation" class="btn btn-sm btn-outline-light">مشاركة الموقع</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY TAB -->
+      <section id="tab-history" class="tab-pane fade">
+        <div class="card-analytic p-3">
+          <h5>السجل والتقارير</h5>
+          <p class="title-muted">تحميل تقارير جاهزة للطبيب أو للحفظ</p>
+          <div class="d-flex gap-2">
+            <button id="exportHR" class="btn btn-primary">تحميل CSV (نبض)</button>
+            <button id="exportAll" class="btn btn-outline-light">تحميل تقرير PDF (تجريبي)</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Initial state & dummy patient
+    const state = {
+      patient: 'أكرم فرحات ',
+      hr: 78, hrHistory: Array.from({ length: 60 }, (_, i) => 70 + Math.round(Math.sin(i / 6) * 6) + Math.floor(Math.random() * 4)),
+      stepsToday: 1350, stepsSeries: Array.from({ length: 24 }, () => Math.floor(Math.random() * 400)),
+      battery: 100, lastCharge: null, alarms: [], hrRange: { min: 50, max: 120 },
+      lastLoc: { lat: 30.0444, lng: 31.2357, acc: 12, ts: new Date() }
+    };
+
+    document.getElementById('patientName').textContent = state.patient;
+
+    // Charts
+    const miniHr = new Chart(document.getElementById('miniHr'), { type: 'line', data: { labels: state.hrHistory.map(() => ''), datasets: [{ data: state.hrHistory, fill: true, tension: 0.4 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } } });
+    const miniSteps = new Chart(document.getElementById('miniSteps'), { type: 'doughnut', data: { labels: ['مكتمل', 'متبقي'], datasets: [{ data: [state.stepsToday, Math.max(0, 6000 - state.stepsToday)] }] }, options: { plugins: { legend: { display: false } } } });
+    const miniBattery = new Chart(document.getElementById('miniBattery'), { type: 'doughnut', data: { labels: ['', ''], datasets: [{ data: [state.battery, 100 - state.battery] }] }, options: { plugins: { legend: { display: false } } } });
+
+    const hrChart = new Chart(document.getElementById('hrChart'), { type: 'line', data: { labels: Array.from({ length: 60 }, (_, i) => i - 59), datasets: [{ label: 'bpm', data: state.hrHistory, fill: true, tension: 0.3 }] }, options: { scales: { y: { min: 40, max: 160 } } } });
+    const heartDetail = new Chart(document.getElementById('heartDetailChart'), { type: 'line', data: { labels: Array.from({ length: 120 }, (_, i) => i), datasets: [{ label: 'bpm', data: Array.from({ length: 120 }, () => 60 + Math.floor(Math.random() * 60)), fill: true, tension: 0.3 }] }, options: { scales: { y: { min: 40, max: 160 } } } });
+    const stepsDetail = new Chart(document.getElementById('stepsDetail'), { type: 'bar', data: { labels: Array.from({ length: 24 }, (_, i) => i + ':00'), datasets: [{ label: 'خطوات', data: state.stepsSeries }] }, options: { plugins: { legend: { display: false } } } });
+    const batteryDetail = new Chart(document.getElementById('batteryDetail'), { type: 'pie', data: { labels: ['شحن', 'باقي'], datasets: [{ data: [state.battery, 100 - state.battery] }] }, options: { plugins: { legend: { display: false } } } });
+
+    // Map init
+    const map = L.map('map').setView([state.lastLoc.lat, state.lastLoc.lng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    const marker = L.marker([state.lastLoc.lat, state.lastLoc.lng]).addTo(map).bindPopup('آخر موقع');
+
+    const mapLarge = L.map('mapLarge').setView([state.lastLoc.lat, state.lastLoc.lng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapLarge);
+    const markerLarge = L.marker([state.lastLoc.lat, state.lastLoc.lng]).addTo(mapLarge).bindPopup('آخر موقع');
+
+    // UI update
+    function updateUI() {
+      document.getElementById('currentHR').textContent = state.hr + ' bpm';
+      document.getElementById('hrStatus').textContent = (state.hr < state.hrRange.min) ? 'منخفض' : (state.hr > state.hrRange.max) ? 'مرتفع' : 'طبيعي';
+      document.getElementById('todaySteps').textContent = state.stepsToday;
+      document.getElementById('batteryNow').textContent = state.battery + '%';
+      document.getElementById('batteryPercent').textContent = state.battery + '%';
+      document.getElementById('lastLocation').textContent = state.lastLoc.lat.toFixed(4) + ', ' + state.lastLoc.lng.toFixed(4) + ' (' + state.lastLoc.ts.toLocaleTimeString() + ')';
+      document.getElementById('lastLocationLarge').textContent = document.getElementById('lastLocation').textContent;
+      document.getElementById('lastAccuracy').textContent = state.lastLoc.acc + ' m';
+      document.getElementById('hrRange').textContent = state.hrRange.min + ' - ' + state.hrRange.max;
+
+      // charts update
+      miniHr.data.datasets[0].data = state.hrHistory.slice(-60); miniHr.update('none');
+      hrChart.data.datasets[0].data = state.hrHistory.slice(-60); hrChart.update('none');
+      miniSteps.data.datasets[0].data = [state.stepsToday, Math.max(0, 6000 - state.stepsToday)]; miniSteps.update('none');
+      stepsDetail.data.datasets[0].data = state.stepsSeries; stepsDetail.update('none');
+      miniBattery.data.datasets[0].data = [state.battery, 100 - state.battery]; miniBattery.update('none');
+      batteryDetail.data.datasets[0].data = [state.battery, 100 - state.battery]; batteryDetail.update('none');
+
+      // marker update
+      marker.setLatLng([state.lastLoc.lat, state.lastLoc.lng]);
+      markerLarge.setLatLng([state.lastLoc.lat, state.lastLoc.lng]);
+    }
+
+    // Alerts
+    function pushAlert(text, type = 'info') {
+      const c = document.getElementById('alertsContainer');
+      const el = document.createElement('div'); el.className = 'alert-item';
+      el.innerHTML = `<div><strong>${new Date().toLocaleTimeString()}</strong><div class='title-muted small'>${text}</div></div><div><span class='badge bg-danger'>! تنبيه</span></div>`;
+      c.prepend(el);
+    }
+
+    // Simulate incoming data
+    setInterval(() => {
+      // hr
+      const change = Math.round((Math.random() - 0.5) * 6);
+      state.hr = Math.max(40, Math.min(160, state.hr + change));
+      state.hrHistory.push(state.hr); if (state.hrHistory.length > 360) state.hrHistory.shift();
+
+      // steps
+      const stepAdd = Math.random() < 0.25 ? Math.floor(Math.random() * 60) : 0; state.stepsToday += stepAdd; state.stepsSeries[(new Date()).getHours()] += stepAdd;
+
+      // battery
+      if (Math.random() < 0.06) state.battery = Math.max(0, state.battery - 1);
+
+      // location minor drift
+      if (Math.random() < 0.1) { state.lastLoc.lat += (Math.random() - 0.5) / 100; state.lastLoc.lng += (Math.random() - 0.5) / 100; state.lastLoc.ts = new Date(); }
+
+      // fire alerts
+      if (state.hr < state.hrRange.min) pushAlert('نبض منخفض: ' + state.hr + ' bpm');
+      if (state.hr > state.hrRange.max) pushAlert('نبض مرتفع: ' + state.hr + ' bpm');
+      if (state.battery < 20) pushAlert('البطارية أقل من 20% — اشحن الجهاز');
+
+      updateUI();
+    }, 1200);
+
+    // Alarms management
+    document.getElementById('addAlarm').onclick = () => {
+      const t = document.getElementById('alarmTime').value; const d = document.getElementById('alarmDesc').value || 'تذكير';
+      if (!t) return alert('حدد وقت المنبه');
+      state.alarms.push({ time: t, desc: d }); renderAlarms();
+    }
+    function renderAlarms() {
+      const el = document.getElementById('alarmsList'); el.innerHTML = '';
+      state.alarms.forEach((a, i) => {
+        const li = document.createElement('li'); li.className = 'list-group-item d-flex justify-content-between align-items-center';
+        li.innerHTML = `<div><strong>${a.time}</strong> — ${a.desc}</div><div><button data-i='${i}' class='btn btn-sm btn-danger delAlarm'>حذف</button></div>`;
+        el.appendChild(li);
+      });
+      document.querySelectorAll('.delAlarm').forEach(b => b.onclick = e => { state.alarms.splice(e.target.dataset.i, 1); renderAlarms(); });
+      // manage tab list
+      const m = document.getElementById('alarmsManage'); m.innerHTML = ''; state.alarms.forEach(a => { const li = document.createElement('li'); li.className = 'list-group-item'; li.textContent = a.time + ' — ' + a.desc; m.appendChild(li); });
+    }
+
+    // Save HR range
+    document.getElementById('saveHrRange').onclick = () => {
+      const min = Number(document.getElementById('hrMinInput').value); const max = Number(document.getElementById('hrMaxInput').value);
+      if (min >= max) return alert('تأكد من القيم'); state.hrRange = { min, max }; document.getElementById('hrRange').textContent = min + ' - ' + max; pushAlert('تم تحديث نطاق نبضات القلب');
+    }
+
+    // Track live
+    document.getElementById('trackBtn').onclick = () => {
+      pushAlert('بدء التتبع المباشر — سيتم تحديث الموقع كل 2 ثانية');
+      const iv = setInterval(() => { state.lastLoc.lat += (Math.random() - 0.5) / 500; state.lastLoc.lng += (Math.random() - 0.5) / 500; state.lastLoc.ts = new Date(); updateUI(); }, 2000);
+      setTimeout(() => { clearInterval(iv); pushAlert('انتهى التتبع المباشر'); }, 30000);
+    }
+
+    // SOS
+    document.getElementById('sosBtn').onclick = () => { pushAlert('تم تفعيل SOS — رسالة نصية و إشعار للأرقام المسجلة'); }
+
+    // Export CSV (HR & Steps)
+    function downloadCSV(filename, rows) {
+      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+    }
+    document.getElementById('exportSteps').onclick = () => {
+      const rows = [['ساعة', 'خطوات']]; state.stepsSeries.forEach((s, i) => rows.push([i + ':00', s])); downloadCSV('steps_' + new Date().toISOString().slice(0, 10) + '.csv', rows);
+    }
+    document.getElementById('exportHR').onclick = () => {
+      const rows = [['timestamp', 'bpm']]; state.hrHistory.slice(-120).forEach((h, i) => rows.push([new Date(Date.now() - ((120 - i) * 60000)).toISOString(), h])); downloadCSV('hr_' + new Date().toISOString().slice(0, 10) + '.csv', rows);
+    }
+
+    // small helpers
+    updateUI(); renderAlarms();
+
+    // accessibility: keyboard focus for sidebar links
+    document.querySelectorAll('.nav-link').forEach(a => a.addEventListener('keydown', e => { if (e.key === 'Enter') a.click(); }));
+    // ========================= WebSocket  =========================
+
+    let socket = null;
+
+    function connectWS() {
+      socket = new WebSocket("ws://192.168.1.4/ws");
+
+      socket.onopen = () => {
+        console.log("WebSocket Connected");
+        pushAlert("تم الاتصال بالساعة بنجاح عبر WebSocket");
+      };
+
+      socket.onmessage = (event) => {
+        const msg = event.data;
+        console.log("WS DATA:", msg);
+        parseIncoming(msg);
+      };
+
+      socket.onclose = () => {
+        console.log("WS Closed… Reconnecting");
+        setTimeout(connectWS, 20000);
+        pushAlert("تم فقد الاتصال — إعادة المحاولة...");
+      };
+    }
+
+    connectWS();
+
+    // ========================= Parse Incoming =========================
+    // Example incoming string:
+    //   HR:82;STEPS:1520;BAT:93;LAT:30.0444;LNG:31.2357;ACC:4
+
+    function parseIncoming(str) {
+      const parts = str.split(";");
+      let data = {};
+
+      parts.forEach(p => {
+        const [key, value] = p.split(":");
+        if (key && value) data[key.trim()] = value.trim();
+      });
+
+      if (data.HR) {
+        state.hr = Number(data.HR);
+        state.hrHistory.push(state.hr);
+        if (state.hrHistory.length > 360) state.hrHistory.shift();
+      }
+
+      if (data.STEPS) {
+        state.stepsToday = Number(data.STEPS);
+      }
+
+      if (data.BAT) {
+        state.battery = Number(data.BAT);
+      }
+
+      if (data.LAT && data.LNG) {
+        state.lastLoc.lat = Number(data.LAT);
+        state.lastLoc.lng = Number(data.LNG);
+        state.lastLoc.ts = new Date();
+      }
+
+      if (data.ACC) {
+        state.lastLoc.acc = Number(data.ACC);
+      }
+
+      updateUI();
+    }
+
+
+  </script>
+</body>
+
+</html>
